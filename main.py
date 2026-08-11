@@ -29,6 +29,8 @@ class App:
         self.ui_manager = pygame_gui.UIManager((WIDTH, HEIGHT))
         self.grid_size = 16
 
+        self.fps = 60
+
         self.state_instances = {
             "menu": MenuState(app=self),
             "game": GameState(app=self),
@@ -110,7 +112,7 @@ class App:
     def _update(self):
         caption = f"{int(self.clock.get_fps()):02d} FPS"
         pygame.display.set_caption(caption)
-        time_delta = self.clock.tick(60) / 1000.0
+        time_delta = self.clock.tick(self.fps) / 1000.0
         self.state_stack[-1].update(time_delta)
 
     def _render(self):

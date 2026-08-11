@@ -9,10 +9,18 @@ class GameState(BaseState):
         super().__init__(app=app)
         self.camera = Camera(self.app.screen_size, controls=dict(up=pygame.K_w, down=pygame.K_s, left=pygame.K_a, right=pygame.K_d))
 
+        self.sim_speed = 1
+
         self.ants = []
         self.food = []
-
-        self.background_rect = pygame.Rect(0, 0, 1000, 1000)
+        self.walls = [
+            pygame.Rect(0, 0, 10, 1000),
+            pygame.Rect(0, 0, 1000, 10),
+            pygame.Rect(990, 0, 10, 1000),
+            pygame.Rect(0, 990, 1000, 10),
+            pygame.Rect(400, 500, 300, 200),
+            pygame.Rect(000, 800, 300, 200),
+        ]
 
     def __repr__(self):
         return f"GameState(camera={self.camera}, ants={self.ants}, food={self.food})"
@@ -27,22 +35,36 @@ class GameState(BaseState):
                 if event.key == pygame.K_ESCAPE:
                     self.next_transitions.append(StateTransition("push", "menu", {"submenu": "game_pause"}))
 
-
             # === Game Events ===
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                self.ants.append(Ant(100, 100))
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                world_pos = self.camera.screen_to_world(event.pos)
+                self.ants.append(Ant(world_pos[0], world_pos[1]))
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_EQUALS:
+                    self.sim_speed += 1
+                elif event.key == pygame.K_MINUS:
+                    self.sim_speed -= 1
 
         self.camera.handle_frame_input()
 
+        pressed = pygame.key.get_pressed()
+        if pressed[pygame.K_k]:
+            mouse_pos = pygame.mouse.get_pos()
+            world_pos = self.camera.screen_to_world(mouse_pos)
+            self.ants.append(Ant(world_pos[0], world_pos[1]))
+
     def update(self, delta_time):
-        pass
+        for _ in range(self.sim_speed):
+            for ant in self.ants:
+                ant.move(self.walls)
 
     def render(self, screen):
         screen.fill("light blue")
 
-        pygame.draw.rect(screen, "blue", self.camera.world_rect_to_screen(self.background_rect))
+        for rect in self.walls:
+            pygame.draw.rect(screen, "blue", self.camera.world_rect_to_screen(rect))
         for ant in self.ants:
             screen_pos = self.camera.world_to_screen(ant.position)
 
             screen_radius = int(ant.radius * self.camera.zoom)
-            pygame.draw.circle(screen, "green", screen_pos, screen_radius)
+            pygame.draw.circle(screen, "red", screen_pos, screen_radius)
