@@ -2,8 +2,9 @@ import pygame
 
 
 class Ant():
-    def __init__(self, x, y):
+    def __init__(self, x, y, pheromone_grid):
         self.position = pygame.Vector2(x, y)  # Sub-pixel location tracking
+        self.pheromone_grid = pheromone_grid
 
         self.speed = 1
         self.velocity = pygame.Vector2(1, 1).normalize() * self.speed
@@ -16,16 +17,16 @@ class Ant():
 
         self.rect = pygame.Rect(self.position, (self.square_radius, self.square_radius))
 
-    def move(self, walls: list[pygame.Rect]):
+    def update(self, walls: list[pygame.Rect]):
         self.position += self.velocity
         self.rect.center = self.position
 
         # Hard collision prevents an ant entering a wall by setting the relevant velocity axis to zero
         self._hard_collisions(walls)
-
         self._turn_from_walls(walls)
-
         self.rect.center = self.position
+
+        self.pheromone_grid.deposit(round(self.position.x), round(self.position.y))
 
     def _turn_from_walls(self, walls):
         # Convert all python vectors to x, y floats for efficient calcs

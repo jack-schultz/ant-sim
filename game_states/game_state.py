@@ -1,15 +1,22 @@
 import pygame
 from game_states.state_helpers import BaseState, StateTransition
-from game_classes.camera_class import Camera
-from game_classes.ant_class import Ant
+from game_classes.camera import Camera
+from game_classes.ant import Ant
+from game_classes.pheromones import Pheromones
+
+
+START_SIM_SPEED = 1
 
 
 class GameState(BaseState):
     def __init__(self, app):
         super().__init__(app=app)
         self.camera = Camera(self.app.screen_size, controls=dict(up=pygame.K_w, down=pygame.K_s, left=pygame.K_a, right=pygame.K_d))
+        self.pheromones = Pheromones()
 
-        self.sim_speed = 1
+        self.sim_speed = START_SIM_SPEED
+
+        self.display_pheromones = True
 
         self.ants = []
         self.food = []
@@ -38,12 +45,17 @@ class GameState(BaseState):
             # === Game Events ===
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 world_pos = self.camera.screen_to_world(event.pos)
-                self.ants.append(Ant(world_pos[0], world_pos[1]))
+                self.ants.append(Ant(world_pos[0], world_pos[1], self.pheromones))
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_EQUALS:
                     self.sim_speed += 1
                 elif event.key == pygame.K_MINUS:
                     self.sim_speed -= 1
+                if event.key == pygame.K_p:
+                    if self.display_pheromones:
+                        self.display_pheromones = False
+                    else:
+                        self.display_pheromones = True
 
         self.camera.handle_frame_input()
 
@@ -51,12 +63,14 @@ class GameState(BaseState):
         if pressed[pygame.K_k]:
             mouse_pos = pygame.mouse.get_pos()
             world_pos = self.camera.screen_to_world(mouse_pos)
-            self.ants.append(Ant(world_pos[0], world_pos[1]))
+            self.ants.append(Ant(world_pos[0], world_pos[1], self.pheromones))
 
     def update(self, delta_time):
         for _ in range(self.sim_speed):
             for ant in self.ants:
-                ant.move(self.walls)
+                ant.update(self.walls)
+
+        self.pheromones.evaporate(sim_speed=self.sim_speed)
 
     def render(self, screen):
         screen.fill("light blue")
@@ -68,3 +82,11 @@ class GameState(BaseState):
 
             screen_radius = int(ant.radius * self.camera.zoom)
             pygame.draw.circle(screen, "red", screen_pos, screen_radius)
+
+        if self.display_pheromones:
+            for (x, y) in self.pheromones.explore_grid.keys():
+                rect = pygame.Rect((x, y), (self.pheromones.grid_size, self.pheromones.grid_size))
+                pygame.draw.rect(screen, "green", self.camera.world_rect_to_screen(rect))
+
+        text_surface_a = self.app.font.render(f"Sim Speed: {self.sim_speed}, Ants: {len(self.ants)}, Pheromones: {len(self.pheromones.explore_grid)}", True, "white")
+        screen.blit(text_surface_a, (10, 10))

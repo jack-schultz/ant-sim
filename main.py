@@ -19,6 +19,8 @@ WIDTH, HEIGHT = 1280, 720  # Use 320x180 or multiples
 class App:
     def __init__(self):
         pygame.init()
+        self.font = pygame.font.SysFont("Arial", 36)
+
         self.clock = pygame.time.Clock()
         if sys.platform in ('emscripten','wasi'):
             self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
