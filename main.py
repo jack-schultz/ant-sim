@@ -10,8 +10,8 @@ import asyncio
 import sys
 import pygame
 import pygame_gui
-from game_states.menu_state import MenuState
-from game_states.game_state import GameState
+from game_states.menu import MenuState
+from game_states.game import GameState
 
 WIDTH, HEIGHT = 1280, 720  # Use 320x180 or multiples
 
